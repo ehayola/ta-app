@@ -1,6 +1,7 @@
 FROM python:3.12-slim
 ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 TA_DATA=/data
-RUN pip install geopandas shapely pyogrio pyarrow pandas openpyxl duckdb fastapi "uvicorn[standard]" python-multipart "psycopg[binary]" \
+COPY requirements.txt /tmp/requirements.txt
+RUN pip install -r /tmp/requirements.txt \
  && python -c "import duckdb; c=duckdb.connect(); c.execute('INSTALL spatial; INSTALL httpfs')"
 WORKDIR /app
 COPY app/ /app/

@@ -1,0 +1,22 @@
+name: ta-app
+services:
+  ta:
+    image: omar-ta-app:${TA_TAG:-latest}
+    container_name: omar-ta
+    restart: unless-stopped
+    cpus: 1.8
+    mem_limit: 5g
+    memswap_limit: 10g
+    environment:
+      TA_DATA: /data
+      TA_WARDS: /data/eha_wards.gpkg
+      TA_WARDS_GRID3: /data/wards.gpkg
+      TA_DB_DSN: host=omar-postgis dbname=omar_data user=ta_app
+      TA_DB_PASSWORD_FILE: /run/secrets/ta/db_password
+    volumes:
+      - /data/apps/omar/ta-data:/data
+      - /data/apps/omar/ta-secrets:/run/secrets/ta:ro
+    networks: [omar_default, omar-data]
+networks:
+  omar_default: {external: true}
+  omar-data: {external: true}
