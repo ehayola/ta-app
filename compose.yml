@@ -10,7 +10,6 @@ services:
     environment:
       TA_DATA: /data
       TA_WARDS: /data/eha_wards.gpkg
-      TA_WARDS_GRID3: /data/wards.gpkg
       TA_DB_DSN: host=omar-postgis dbname=omar_data user=ta_app
       TA_DB_PASSWORD_FILE: /run/secrets/ta/db_password
     volumes:

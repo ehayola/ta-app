@@ -5,7 +5,6 @@ Without them the app works exactly as before (files only).
 
 - boundaries: spatial.<TA_DB_WARDS_TABLE> (default eha_ward) is exported to a GeoPackage for the generator (re-exported when the
   table's manifest checksum changes), so PostGIS is the single source of the ward boundaries.
-- MLoS: the current settlement list per state (core.settlement_version, is_current) can be used as input.
 - results: each finished run is saved in schema ta (ta.run, ta.settlement_area, ta.grid_cell).
 """
 import json
@@ -56,39 +55,6 @@ def export_wards(path):
     os.replace(tmp, path)
     json.dump(m, open(tag, 'w'))
     return path
-
-
-# ------------------------------------------------------------------ MLoS from the database
-def mlos_states():
-    """States with a current MLoS in core: name, settlements, source file, loaded date."""
-    q = """select s.state_name, count(*), max(f.original_file_name), max(f.received_at)::date
-           from core.settlement_version v
-           join core.ward w on w.ward_id = v.ward_id join core.lga l on l.lga_id = w.lga_id join core.state s on s.state_id = l.state_id
-           left join registry.source_file f on f.source_file_id = v.source_file_id
-           where v.is_current group by 1 order by 1"""
-    with connect() as c:
-        return [{'state': r[0], 'settlements': r[1], 'file': r[2], 'loaded': r[3].isoformat() if r[3] else None}
-                for r in c.execute(q).fetchall()]
-
-
-def export_mlos(state, path):
-    """Current MLoS for one state -> CSV with the usual MLoS column names."""
-    import csv
-    q = """select st.eha_guid, v.settlement_name, v.alternate_name, w.ward_name, l.lga_name, s.state_name,
-                  st_y(v.location), st_x(v.location), v.habitational_status, v.takeoff_point_code,
-                  v.set_population, v.set_target
-           from core.settlement_version v join core.settlement st on st.settlement_id = v.settlement_id
-           join core.ward w on w.ward_id = v.ward_id join core.lga l on l.lga_id = w.lga_id join core.state s on s.state_id = l.state_id
-           where v.is_current and s.state_name = %s"""
-    with connect() as c:
-        rows = c.execute(q, (state,)).fetchall()
-    with open(path, 'w', newline='', encoding='utf-8') as f:
-        w = csv.writer(f)
-        w.writerow(['eha_guid', 'settlement_name', 'alternate_name', 'ward_name', 'lga_name', 'state_name',
-                    'latitude', 'longitude', 'habitational_status', 'takeoff_point_code',
-                    'set_population', 'set_target'])
-        w.writerows(rows)
-    return len(rows)
 
 
 # ------------------------------------------------------------------ results
